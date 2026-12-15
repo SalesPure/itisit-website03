@@ -166,7 +166,7 @@ var fe = forms[j].el, ft = fe.getBoundingClientRect().top;
 if (forms[j].f === 6 ? (vh - ft) > Math.min(vh, fe.offsetHeight) * 0.3 : ft < vh * (forms[j].f === 3 ? 0.42 : 0.8)) { tf = forms[j].f; hdEl = forms[j].hd; }
 }
 var gT = 1;
-if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = (0.26 + 0.74 * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
+if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = ((small ? 0.16 : 0.26) + (small ? 0.84 : 0.74) * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
 if (!hdEl && tf === 2) gT = 0.5;
 gain += (gT - gain) * (1 - Math.pow(0.94, dt));
 if (tf !== cur) {
@@ -184,7 +184,7 @@ var ay = sx * 1.1, ax = sy * 0.7; cay = Math.cos(ay); say = Math.sin(ay); cax = 
 k = Math.max(0.5, Math.min(1.2, W / 1400));
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, W, H);
-ctx.fillStyle = window.__dot || '#EFEDE8';
+ctx.fillStyle = '#E6EAF0';
 var moving = tr < 1;
 for (j = 0; j < N; j++) {
 var o = dots[j];
@@ -202,6 +202,7 @@ al = (o.oa + (al - o.oa) * e) * (1 - 0.4 * arc); sz = o.os + (sz - o.os) * e;
 }
 o.lx = x; o.ly = y; o.la = al; o.ls = sz;
 if (al < 0.012 || y < -4 || y > H + 4) continue;
+if (small) { sz = Math.max(0.7, sz * 0.6); al *= 0.8; }
 ctx.globalAlpha = al > 1 ? 1 : al;
 ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
 }
