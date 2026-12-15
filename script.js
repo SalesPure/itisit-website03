@@ -97,12 +97,12 @@ q.x = W * 0.5 + gx * sc + sx * 70 * sc; q.y = vh * 0.5 + y * sc + sy * 24;
 q.a = o.a * 0.95 * Math.min(1, sc * 1.6) * gain; q.s = 0.6 + sc * 1.7;
 } else if (f === 2) {
 if (idx >= LAT * LAT * LAT) { q.a = 0; q.x = W * 0.8; q.y = vh * 0.5; q.s = 1; return; }
-x = (idx % LAT - HALF) * 29 * k; y = (((idx / LAT) | 0) % LAT - HALF) * 29 * k; z = (((idx / (LAT * LAT)) | 0) - HALF) * 29 * k;
+var ck = (small ? 38 : 29) * k; x = (idx % LAT - HALF) * ck; y = (((idx / LAT) | 0) % LAT - HALF) * ck; z = (((idx / (LAT * LAT)) | 0) - HALF) * ck;
 ang = T * 0.22 + sx * 1.1; var c1 = Math.cos(ang), s1 = Math.sin(ang), ax2 = 0.5 + sy * 0.7, c2 = Math.cos(ax2), s2 = Math.sin(ax2);
 x1 = x * c1 + z * s1; z1 = -x * s1 + z * c1; y1 = y * c2 - z1 * s2; z2 = y * s2 + z1 * c2;
 sc = 1100 / (1100 + z2);
-q.x = W * 0.76 + x1 * sc; q.y = vh * 0.5 + y1 * sc;
-q.a = o.a * 1.15 * Math.min(sc, 1.4) * (0.55 + 0.45 * Math.sin(x * 0.02 + T * 2)) * gain; q.s = 1.7 * sc;
+q.x = W * (small ? 0.5 : 0.76) + x1 * sc; q.y = vh * 0.5 + y1 * sc;
+q.a = o.a * 1.15 * Math.min(sc, 1.4) * (0.55 + 0.45 * Math.sin(x * 0.02 + T * 2)) * gain * (small ? 1.5 : 1); q.s = 1.7 * sc * (small ? 1.5 : 1);
 } else if (f === 3) {
 var rr = (200 + o.u * 560) * k; z = (((o.zz - T * 240) % 1600) + 1600) % 1600; sc = 420 / (z + 70);
 q.x = W * 0.5 + Math.cos(o.th0) * rr * sc + sx * 60; q.y = vh * 0.5 + Math.sin(o.th0) * rr * sc + sy * 60;
@@ -167,7 +167,7 @@ if (forms[j].f === 6 ? (vh - ft) > Math.min(vh, fe.offsetHeight) * 0.3 : ft < vh
 }
 var gT = 1;
 if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = ((small ? 0.16 : 0.26) + (small ? 0.84 : 0.74) * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
-if (!hdEl && tf === 2) gT = 0.5;
+if (!hdEl && tf === 2) gT = small ? 0.66 : 0.5;
 gain += (gT - gain) * (1 - Math.pow(0.94, dt));
 if (tf !== cur) {
 for (j = 0; j < N; j++) { var d0 = dots[j]; d0.ox = d0.lx; d0.oy = d0.ly; d0.oa = d0.la; d0.os = d0.ls; }
