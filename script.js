@@ -1,267 +1,258 @@
-(function(){
+/* It's IT Inc. — site script: background dots, section reveals, language switch, contact form */
+(function () {
 'use strict';
-
-const header = document.getElementById('main-header');
-const canvas = document.getElementById('hero-background-canvas');
-const ctx = canvas.getContext('2d');
-let W, H;
-
-/* ---- INTRO ---- */
-const intro = document.getElementById('genesis-intro');
-if(intro){
-  document.body.style.overflow='hidden';
-  setTimeout(()=>{
-    intro.classList.add('done');
-    document.body.style.overflow='';
-    setTimeout(()=>intro.remove(),800);
-    if(header)header.classList.add('visible');
-    animateHero();
-    document.fonts.ready.then(()=>{ resize(); initDots(); buildTargets(); setTimeout(()=>{ initScroll(); },200); });
-  },2800);
-}else{
-  if(header)header.classList.add('visible');
-  animateHero();
-  document.fonts.ready.then(()=>{ resize(); initDots(); buildTargets(); setTimeout(initScroll,200); });
+class DCLogic {}
+class Component extends DCLogic {
+componentDidMount() {
+this.tries = 0; this.mx = 0; this.my = 0;
+this.onMove = (e) => {
+this.mx = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+this.my = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+};
+document.addEventListener('mousemove', this.onMove);
+document.documentElement.classList.add('m');
+this.boot();
+}
+componentWillUnmount() {
+this.stopped = true;
+if (this.raf) cancelAnimationFrame(this.raf);
+document.removeEventListener('mousemove', this.onMove);
+}
+boot() {
+if (this.stopped) return;
+var q = (x) => document.querySelector(x);
+var el = { cv: q('[data-bg]'), wrap: q('[data-stage-wrap]'), stage: q('[data-stage]'), hero: q('[data-hero-layer]'), form: q('[data-form-layer]'), word: q('[data-wordmark]'), clock: q('[data-clock]'), secs: document.querySelectorAll('[data-form]') };
+if (!el.cv || !el.wrap || !el.stage || !el.hero || !el.form || !el.word || !el.secs.length) {
+if (this.tries++ < 200) this.raf = requestAnimationFrame(() => this.boot());
+return;
+}
+this.run(el);
+}
+run(el) {
+var small = window.innerWidth < 760, cv = el.cv, ctx = cv.getContext('2d'), N = small ? 5000 : 10000, LAT = small ? 17 : 21, HALF = (LAT - 1) / 2, ROWS = N / 125 - 1, dots = [], i, PI = Math.PI;
+var clamp = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
+for (i = 0; i < N; i++) {
+var ph = (Math.random() - 0.5) * PI * 0.9, th = Math.random() * PI * 2;
+dots.push({ R: 150 + Math.random() * 700, th: th, th0: th, cp: Math.cos(ph), sp: Math.sin(ph), v: 0.0001 + Math.random() * 0.0004, a: 0.16 + Math.random() * 0.5, z0: 0.5 + Math.random() * 0.5, dl: Math.random() * 0.25, u: Math.random(), zz: Math.random() * 1600, tx: 0, ty: 0, has: false, wx: 0, wy: 0, whas: false, lx: 0, ly: 0, la: 0, ls: 1, ox: 0, oy: 0, oa: 0, os: 1 });
+}
+var forms = [];
+for (i = 0; i < el.secs.length; i++) forms.push({ el: el.secs[i], f: +el.secs[i].getAttribute('data-form'), hd: el.secs[i].querySelector('.hd') });
+var W = 0, H = 0, baseH = 0, stat = null, dpr = 1, fontsOk = false, needHero = true, needWord = true, sx = 0, sy = 0, ps = 0, last = 0, T = 0, clockAt = -1000, cur = 0, tr = 2, placed = false, gain = 1;
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fontsOk = true; needHero = needWord = true; });
+else fontsOk = true;
+window.addEventListener('resize', () => { needHero = needWord = true; });
+window.__itisitRebuild = () => { needHero = needWord = true; };
+var sample = (els, org, w, h) => {
+w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+var tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+var tc = tmp.getContext('2d');
+tc.fillStyle = '#fff'; tc.textAlign = 'center'; tc.textBaseline = 'middle';
+for (var e = 0; e < els.length; e++) {
+var r = els[e].getBoundingClientRect(), cs = getComputedStyle(els[e]), txt = els[e].textContent;
+if (cs.textTransform === 'uppercase') txt = txt.toUpperCase();
+tc.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+if ('letterSpacing' in tc) tc.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+tc.fillText(txt, r.left - org.left + r.width / 2, r.top - org.top + r.height / 2);
+}
+var data = tc.getImageData(0, 0, w, h).data, t = [];
+for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) if (data[(y * w + x) * 4 + 3] > 90) t.push(x, y);
+var n = t.length / 2, order = [];
+for (var a = 0; a < n; a++) order.push(a);
+for (var b = n - 1; b > 0; b--) { var c = Math.floor(Math.random() * (b + 1)); var sw = order[b]; order[b] = order[c]; order[c] = sw; }
+return { t: t, order: order, n: Math.min(n, Math.floor(N * 0.94)) };
+};
+var buildHero = () => {
+var r = el.stage.getBoundingClientRect(), g = sample(el.form.querySelectorAll('[data-stat]'), r, r.width, r.height);
+for (var d = 0; d < N; d++) { if (d < g.n) { dots[d].tx = g.t[g.order[d] * 2]; dots[d].ty = g.t[g.order[d] * 2 + 1]; dots[d].has = true; } else dots[d].has = false; }
+};
+var buildWord = () => {
+var r = el.word.getBoundingClientRect(), g = sample([el.word], r, r.width, r.height);
+for (var d = 0; d < N; d++) { var o = dots[N - 1 - d]; if (d < g.n) { o.wx = g.t[g.order[d] * 2]; o.wy = g.t[g.order[d] * 2 + 1]; o.whas = true; } else o.whas = false; }
+};
+var hm = 0, hs = 0, stageTop = 0, wTop = 0, wLeft = 0, wOp = 0, k = 1, vh = 0;
+var cay = 1, say = 0, cax = 1, sax = 0, q1 = { x: 0, y: 0, a: 0, s: 0 }, q2 = { x: 0, y: 0, a: 0, s: 0 };
+var RT = [0.22, -0.16, 0.11], RR = [300, 430, 560];
+var P = (f, o, idx, q) => {
+var x, y, z, y1, z1, x1, z2, den, sc, ang;
+if (f === 0) {
+var R = o.R * k, ct = Math.cos(o.th), sn = Math.sin(o.th);
+x = R * o.cp * ct; y = R * o.sp; z = R * o.cp * sn;
+x1 = x * cay + z * say; z1 = -x * say + z * cay; y1 = y * cax - z1 * sax; z2 = y * sax + z1 * cax;
+den = 1100 + z2;
+if (den < 260) { q.a = 0; q.x = W * 0.56; q.y = stageTop + baseH * 0.5; q.s = 1; return; }
+sc = 1100 / den;
+q.x = W * 0.56 + x1 * sc + sx * 40 * sc; q.y = stageTop + baseH * 0.5 + y1 * sc + sy * 40 * sc;
+q.a = o.a * Math.min(sc, 1.5); q.s = Math.min(3.4, (0.7 + o.z0) * sc);
+if (hm > 0.001) {
+var raw = clamp((hm - o.dl) / (1 - o.dl)), ez = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+if (o.has) { q.x += (o.tx - q.x) * ez; q.y += (stageTop + o.ty - q.y) * ez; q.a += (0.95 - q.a) * ez; q.s = q.s * (1 - ez) + 1.7 * ez; }
+else { var fd = Math.max(0, 1 - ez * 2.5); q.a *= fd; q.s *= fd; }
+}
+q.a *= 1 - hs;
+} else if (f === 1) {
+var gx = ((idx % 125) / 124 - 0.5) * 2600 * k, gz = ((idx / 125) | 0) / ROWS * 1700 + 80;
+y = (250 + Math.sin(gx * 0.0055 + T * 0.9) * 46 + Math.cos(gz * 0.007 + T * 0.7) * 46) * k;
+sc = 640 / (640 + gz);
+q.x = W * 0.5 + gx * sc + sx * 70 * sc; q.y = vh * 0.5 + y * sc + sy * 24;
+q.a = o.a * 0.95 * Math.min(1, sc * 1.6) * gain; q.s = 0.6 + sc * 1.7;
+} else if (f === 2) {
+if (idx >= LAT * LAT * LAT) { q.a = 0; q.x = W * 0.8; q.y = vh * 0.5; q.s = 1; return; }
+x = (idx % LAT - HALF) * 29 * k; y = (((idx / LAT) | 0) % LAT - HALF) * 29 * k; z = (((idx / (LAT * LAT)) | 0) - HALF) * 29 * k;
+ang = T * 0.22 + sx * 1.1; var c1 = Math.cos(ang), s1 = Math.sin(ang), ax2 = 0.5 + sy * 0.7, c2 = Math.cos(ax2), s2 = Math.sin(ax2);
+x1 = x * c1 + z * s1; z1 = -x * s1 + z * c1; y1 = y * c2 - z1 * s2; z2 = y * s2 + z1 * c2;
+sc = 1100 / (1100 + z2);
+q.x = W * 0.76 + x1 * sc; q.y = vh * 0.5 + y1 * sc;
+q.a = o.a * 1.15 * Math.min(sc, 1.4) * (0.55 + 0.45 * Math.sin(x * 0.02 + T * 2)) * gain; q.s = 1.7 * sc;
+} else if (f === 3) {
+var rr = (200 + o.u * 560) * k; z = (((o.zz - T * 240) % 1600) + 1600) % 1600; sc = 420 / (z + 70);
+q.x = W * 0.5 + Math.cos(o.th0) * rr * sc + sx * 60; q.y = vh * 0.5 + Math.sin(o.th0) * rr * sc + sy * 60;
+q.a = Math.min(1, o.a * 1.9 * (1 - z / 1600)) * Math.min(1, z / 160) * gain; q.s = Math.min(3.8, 0.6 + sc * 1.0);
+} else if (f === 4) {
+var ri = idx % 3, rad = RR[ri] * k; ang = o.th0 + T * RT[ri];
+x = Math.cos(ang) * rad; z = Math.sin(ang) * rad; y = o.sp * 16;
+y1 = y * 0.4085 - z * 0.9128; z1 = y * 0.9128 + z * 0.4085;
+if (ri) { var za = ri === 1 ? 1.05 : -1.05, cz = Math.cos(za), sz2 = Math.sin(za), xx = x * cz - y1 * sz2; y1 = x * sz2 + y1 * cz; x = xx; }
+x1 = x * cay + z1 * say; z2 = -x * say + z1 * cay; var y2 = y1 * cax - z2 * sax; z2 = y1 * sax + z2 * cax;
+sc = 1100 / (1100 + z2);
+q.x = W * 0.82 + x1 * sc; q.y = vh * 0.48 + y2 * sc;
+q.a = o.a * 1.1 * Math.min(sc, 1.4) * gain; q.s = 1.5 * sc;
+} else if (f === 5) {
+var st = idx % 6, env = Math.sin(o.u * PI);
+q.x = (o.u * 1.3 - 0.15) * W + sx * 40; q.y = vh * 0.8 + Math.sin(o.u * 9 + T * 1.1 + st * 0.55) * (60 + st * 22) * env * k + o.sp * 10;
+q.a = o.a * 0.8; q.s = 1.4;
+} else {
+q.x = wLeft + o.wx; q.y = wTop + o.wy; q.a = o.whas ? 0.95 * (1 - wOp) : 0; q.s = 1.9;
+}
+};
+var frame = (now) => {
+if (this.stopped) return;
+this.raf = requestAnimationFrame(frame);
+vh = window.innerHeight;
+var nb = vh, ns = false, j;
+if (nb !== baseH || ns !== stat || cv.clientWidth !== W) {
+baseH = nb; stat = ns; dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+el.wrap.style.height = (stat ? baseH + 240 : Math.round(baseH * 3)) + 'px';
+el.stage.style.height = (stat ? baseH + 240 : baseH) + 'px';
+el.hero.style.height = baseH + 'px';
+el.form.style.top = stat ? baseH + 'px' : '0px';
+cv.style.position = stat ? 'absolute' : 'fixed';
+cv.style.height = stat ? baseH + 'px' : '100vh';
+W = cv.clientWidth; H = cv.clientHeight;
+cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+needHero = needWord = true;
+if (!placed) { placed = true; for (j = 0; j < N; j++) { dots[j].lx = W * 0.5; dots[j].ly = vh * 0.5; } }
+}
+var rv = document.querySelectorAll('.rv:not(.in),.hd:not(.in),.stag:not(.in)');
+for (j = 0; j < rv.length; j++) if (rv[j].getBoundingClientRect().top < vh * 0.8) rv[j].classList.add('in');
+var dt = last ? Math.min(now - last, 50) / 16.7 : 1; last = now; T += dt * 0.0167;
+if (el.clock && now - clockAt > 500) { clockAt = now; try { el.clock.textContent = 'KST ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Seoul' }); } catch (err) {} }
+var rect = el.wrap.getBoundingClientRect();
+var pt = stat ? 0 : clamp(-rect.top / Math.max(1, rect.height - baseH));
+ps += (pt - ps) * (1 - Math.pow(0.9, dt));
+if (Math.abs(pt - ps) < 0.0005) ps = pt;
+hm = stat ? 0 : clamp((ps - 0.06) / 0.6); hs = stat ? 0 : clamp((ps - 0.66) / 0.14);
+el.hero.style.opacity = stat ? 1 : clamp(1 - ps * 4.5);
+el.hero.style.transform = 'translateY(' + (-ps * 90) + 'px)';
+el.hero.style.pointerEvents = ps > 0.2 ? 'none' : 'auto';
+el.form.style.opacity = stat ? 1 : hs;
+stageTop = stat ? 0 : el.stage.getBoundingClientRect().top;
+if (fontsOk && !stat && W > 0) {
+if (needHero) { buildHero(); needHero = false; }
+if (needWord) { buildWord(); needWord = false; }
+}
+var tf = 0, hdEl = null;
+if (!stat) for (j = 0; j < forms.length; j++) {
+var fe = forms[j].el, ft = fe.getBoundingClientRect().top;
+if (forms[j].f === 6 ? (vh - ft) > Math.min(vh, fe.offsetHeight) * 0.3 : ft < vh * 0.8) { tf = forms[j].f; hdEl = forms[j].hd; }
+}
+var gT = 1;
+if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = (0.42 + 0.58 * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
+gain += (gT - gain) * (1 - Math.pow(0.94, dt));
+if (tf !== cur) {
+for (j = 0; j < N; j++) { var d0 = dots[j]; d0.ox = d0.lx; d0.oy = d0.ly; d0.oa = d0.la; d0.os = d0.ls; }
+cur = tf; tr = 0;
+}
+if (tr < 2) tr += dt / 115;
+var wr = el.word.getBoundingClientRect(); wTop = wr.top; wLeft = wr.left;
+var wT = stat ? 1 : (cur === 6 && tr >= 1 ? 1 : 0);
+wOp += (wT - wOp) * (1 - Math.pow(0.93, dt));
+if (Math.abs(wT - wOp) < 0.003) wOp = wT;
+el.word.style.opacity = wOp;
+sx += (this.mx - sx) * 0.05; sy += (this.my - sy) * 0.05;
+var ay = sx * 1.1, ax = sy * 0.7; cay = Math.cos(ay); say = Math.sin(ay); cax = Math.cos(ax); sax = Math.sin(ax);
+k = Math.max(0.5, Math.min(1.2, W / 1400));
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+ctx.clearRect(0, 0, W, H);
+ctx.fillStyle = '#EFEDE8';
+var moving = tr < 1;
+for (j = 0; j < N; j++) {
+var o = dots[j];
+o.th += o.v * dt;
+P(cur, o, j, q1);
+var x = q1.x, y = q1.y, al = q1.a, sz = q1.s;
+if (moving) {
+var raw = clamp((tr - o.dl * 1.2) / 0.7);
+if (raw < 1) {
+var e = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+var dx = x - o.ox, dy = y - o.oy, len = Math.sqrt(dx * dx + dy * dy) || 1, arc = Math.sin(PI * e), bend = arc * (o.u - 0.5) * Math.min(260, len * 0.5);
+x = o.ox + dx * e - dy / len * bend; y = o.oy + dy * e + dx / len * bend;
+al = (o.oa + (al - o.oa) * e) * (1 - 0.4 * arc); sz = o.os + (sz - o.os) * e;
+}
+}
+o.lx = x; o.ly = y; o.la = al; o.ls = sz;
+if (al < 0.012 || y < -4 || y > H + 4) continue;
+ctx.globalAlpha = al > 1 ? 1 : al;
+ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+}
+ctx.globalAlpha = 1;
+};
+this.raf = requestAnimationFrame(frame);
+}
+renderVals() {
+return {};
+}
 }
 
-/* ============================================
-   SQUARE DOTS — orbit → morph to stats text
-   ============================================ */
-const COUNT = 10000;
-let dots = [];
-let morphProgress = 0;
-let angle = 0;
-let mx = 0, my = 0;
+var page = new Component();
+function start() { page.componentDidMount(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-function resize(){
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-}
-
-class Dot {
-  constructor(i){
-    this.i = i;
-    this.orbitR = 150 + Math.random()*700;
-    this.theta = Math.random()*Math.PI*2;
-    this.phi = (Math.random()-0.5)*Math.PI*0.9;
-    this.speed = 0.0001 + Math.random()*0.0004;
-    this.yOff = (Math.random()-0.5)*0.00015;
-    this.sz = 0.3 + Math.random()*1.2;
-    this.baseAlpha = 0.08 + Math.random()*0.4;
-    this.delay = Math.random()*0.25;
-    this.x = 0; this.y = 0; this.alpha = this.baseAlpha;
-    this.tx = W/2; this.ty = H/2;
-    this.hasTarget = false;
-  }
-  orbitXY(){
-    const cx=W/2, cy=H/2;
-    const x3=this.orbitR*Math.cos(this.phi)*Math.cos(this.theta);
-    const y3=this.orbitR*Math.sin(this.phi);
-    const z3=this.orbitR*Math.cos(this.phi)*Math.sin(this.theta);
-    const p=400, s=p/(p+z3);
-    return { x:cx+x3*s+mx*s*40, y:cy+y3*s+my*s*40, s };
-  }
-  update(){
-    this.theta += this.speed;
-    this.phi += Math.sin(angle*0.3+this.i*0.01)*this.yOff;
-    const o = this.orbitXY();
-    if(morphProgress <= 0.001){
-      this.x=o.x; this.y=o.y;
-      this.sz=(0.5+Math.random()*0.4)*o.s*2;
-      this.alpha=this.baseAlpha*o.s;
-    } else {
-      const raw=Math.max(0,Math.min(1,(morphProgress-this.delay)/(1-this.delay)));
-      const e=raw<0.5?4*raw*raw*raw:1-Math.pow(-2*raw+2,3)/2;
-      this.x=o.x+(this.tx-o.x)*e;
-      this.y=o.y+(this.ty-o.y)*e;
-      if(this.hasTarget){
-        this.alpha = this.baseAlpha + e*0.55;
-        this.sz = (0.5+o.s)*(1-e) + 1.3*e;
-      } else {
-        this.alpha = this.baseAlpha * Math.max(0, 1 - e*2.5);
-        this.sz = (0.5+o.s) * Math.max(0, 1 - e*2.5);
-      }
-    }
-  }
-  draw(){
-    if(this.alpha<0.01) return;
-    ctx.globalAlpha=this.alpha;
-    ctx.fillRect(this.x-this.sz/2, this.y-this.sz/2, this.sz, this.sz);
-  }
-}
-
-function initDots(){ dots=[]; for(let i=0;i<COUNT;i++) dots.push(new Dot(i)); }
-
-function buildTargets(){
-  const overlay = document.querySelector('.stats-overlay');
-  if(overlay) overlay.style.opacity = '1';
-
-  const tmp=document.createElement('canvas');
-  const tc=tmp.getContext('2d');
-  tmp.width=W; tmp.height=H;
-  tc.fillStyle='#fff';
-  tc.textAlign='center'; tc.textBaseline='middle';
-
-  document.querySelectorAll('.stat-block').forEach(block=>{
-    const numEl = block.querySelector('.stat-num');
-    const lblEl = block.querySelector('.stat-lbl');
-    if(numEl){
-      const r = numEl.getBoundingClientRect();
-      const style = getComputedStyle(numEl);
-      const fs = parseFloat(style.fontSize);
-      tc.font = style.fontWeight+' '+fs+'px '+style.fontFamily;
-      tc.fillText(numEl.textContent, r.left+r.width/2, r.top+r.height/2);
-      tc.fillText(numEl.textContent, r.left+r.width/2+0.5, r.top+r.height/2);
-      tc.fillText(numEl.textContent, r.left+r.width/2, r.top+r.height/2+0.5);
-    }
-    if(lblEl){
-      const r = lblEl.getBoundingClientRect();
-      const style = getComputedStyle(lblEl);
-      const fs = parseFloat(style.fontSize);
-      tc.font = style.fontWeight+' '+fs+'px '+style.fontFamily;
-      tc.fillText(lblEl.textContent, r.left+r.width/2, r.top+r.height/2);
-      tc.fillText(lblEl.textContent, r.left+r.width/2+0.5, r.top+r.height/2);
-      tc.fillText(lblEl.textContent, r.left+r.width/2, r.top+r.height/2+0.5);
-    }
+/* ---- language switch ---- */
+function setLang(lang) {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-ko]').forEach(function (el) {
+    if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
+    el.innerHTML = lang === 'ko' ? el.dataset.ko : el.dataset.en;
   });
-
-  document.querySelectorAll('.stat-divider').forEach(div=>{
-    const r = div.getBoundingClientRect();
-    if(r.width>0 && r.height>0){
-      tc.fillStyle='rgba(255,255,255,0.5)';
-      tc.fillRect(r.left, r.top, Math.max(r.width,2), r.height);
-      tc.fillStyle='#fff';
-    }
-  });
-
-  if(overlay) overlay.style.opacity = '0';
-
-  const img=tc.getImageData(0,0,W,H);
-  const targets=[];
-  const step=Math.max(1,Math.round(Math.sqrt(W*H/(COUNT*10))));
-  for(let y=0;y<H;y+=step) for(let x=0;x<W;x+=step){
-    if(img.data[(y*W+x)*4]>80) targets.push({x,y});
-  }
-  for(let i=targets.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[targets[i],targets[j]]=[targets[j],targets[i]];}
-  for(let i=0;i<dots.length;i++){
-    if(i<targets.length){ dots[i].tx=targets[i].x; dots[i].ty=targets[i].y; dots[i].hasTarget=true; }
-    else { dots[i].hasTarget=false; const o=dots[i].orbitXY(); dots[i].tx=o.x; dots[i].ty=o.y; }
-  }
+  document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+  try { localStorage.setItem('itisit-lang', lang); } catch (e) {}
+  var again = function () { if (window.__itisitRebuild) window.__itisitRebuild(); };
+  again(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(again); setTimeout(again, 600);
 }
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-lang]');
+  if (b) setLang(b.dataset.lang);
+});
+function initLang() { var saved = null; try { saved = localStorage.getItem('itisit-lang'); } catch (e) {} if (saved === 'ko') setLang('ko'); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLang); else initLang();
 
-function render(){
-  requestAnimationFrame(render);
-  angle+=0.005;
-  ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#4a6cf7';
-  for(const d of dots){ d.update(); d.draw(); }
-  ctx.globalAlpha=1;
-}
-
-document.addEventListener('mousemove',e=>{mx=e.clientX/W-0.5;my=e.clientY/H-0.5});
-window.addEventListener('resize',()=>{ resize(); document.fonts.ready.then(buildTargets); });
-
-resize(); initDots(); render();
-
-/* ---- HERO TEXT ANIM ---- */
-function animateHero(){
-  if(typeof gsap==='undefined')return;
-  const tl=gsap.timeline({delay:.3});
-  tl.to('.hero-label',{opacity:1,y:0,duration:.6,ease:'power3.out'});
-  tl.to('.hero-title .tl span',{y:0,opacity:1,duration:.9,stagger:.12,ease:'power4.out'},'-=.3');
-  tl.to('.hero-sub',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.4');
-  tl.to('.hero-ctas',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.3');
-  tl.to('.hero-scroll-indicator',{opacity:.6,duration:.8},'-=.2');
-}
-
-/* ============================================
-   SCROLL — Hero pinned, dots morph, stats-overlay fades in
-   CHANGED: +=250% → +=140% (스크롤 거리 44% 감소)
-   CHANGED: 페이즈 타이밍 조정 (더 빠르고 부드러운 전환)
-   ============================================ */
-function initScroll(){
-  if(typeof gsap==='undefined'||typeof ScrollTrigger==='undefined')return;
-  gsap.registerPlugin(ScrollTrigger,ScrollToPlugin);
-
-  ScrollTrigger.create({start:'top -80',onUpdate:s=>header?.classList.toggle('scrolled',s.progress>0)});
-  gsap.to('.scroll-progress-bar',{width:'100%',ease:'none',scrollTrigger:{trigger:'body',start:'top top',end:'bottom bottom',scrub:.3}});
-
-  const heroEl = document.getElementById('hero');
-  const statsOverlay = document.querySelector('.stats-overlay');
-  if(!heroEl) return;
-
-  ScrollTrigger.create({
-    trigger: heroEl,
-    start: 'top top',
-    end: '+=140%',
-    pin: true,
-    pinSpacing: true,
-    onUpdate: self => {
-      const p = self.progress;
-
-      // Phase 1 (0–0.2): hero text fades + blurs away (faster)
-      const ht = document.querySelector('.hero-text');
-      const si = document.querySelector('.hero-scroll-indicator');
-      const fade = Math.min(1, p/0.18);
-      if(ht){
-        ht.style.opacity = (1-fade);
-        ht.style.transform = 'scale('+(1-fade*0.06)+')';
-        ht.style.filter = 'blur('+fade*10+'px)';
-      }
-      if(si) si.style.opacity = Math.max(0, 0.6-fade*2);
-
-      // Phase 2 (0.1–0.75): dots morph into stats text shape (tighter range)
-      morphProgress = p<0.1 ? 0 : p>0.75 ? 1 : (p-0.1)/0.65;
-
-      // Phase 3 (0.82–0.95): dots fade out, real stats DOM appears (earlier reveal)
-      const reveal = p<0.82 ? 0 : Math.min(1,(p-0.82)/0.13);
-      if(statsOverlay){
-        statsOverlay.style.opacity = reveal;
-      }
-      canvas.style.opacity = p<0.8 ? '1' : (1 - Math.min(1,(p-0.8)/0.15)).toString();
-    }
-  });
-
-  /* ---- Other section transitions ---- */
-  const ap=document.querySelector('.about-panel');
-  if(ap){const wL=document.createElement('div');wL.className='section-wipe-left';const wR=document.createElement('div');wR.className='section-wipe-right';ap.prepend(wL,wR);const atl=gsap.timeline({scrollTrigger:{trigger:ap,start:'top 80%',end:'top 20%',scrub:.6}});atl.to(wL,{scaleX:0,duration:1,ease:'power3.inOut'},0);atl.to(wR,{scaleX:0,duration:1,ease:'power3.inOut'},0);}
-  const sp2=document.querySelector('.services-panel');
-  if(sp2){sp2.style.clipPath='circle(0% at 50% 50%)';gsap.to(sp2,{clipPath:'circle(75% at 50% 50%)',ease:'power2.out',scrollTrigger:{trigger:sp2,start:'top 98%',end:'top 15%',scrub:.8}});}
-  gsap.utils.toArray('.portfolio-item').forEach((it,i)=>{gsap.fromTo(it,{opacity:0,x:i%2===0?-120:120,scale:.88},{opacity:1,x:0,scale:1,duration:1.2,ease:'power3.out',scrollTrigger:{trigger:it,start:'top 98%',once:true}})});
-  const cp=document.querySelector('.coverage-panel');if(cp)gsap.fromTo(cp,{clipPath:'polygon(0 0,0 0,0 100%,0 100%)'},{clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',ease:'power2.inOut',scrollTrigger:{trigger:cp,start:'top 80%',end:'top 20%',scrub:.8}});
-  const ctp=document.querySelector('.contact-panel');if(ctp)gsap.fromTo(ctp,{scale:.92,opacity:.5,borderRadius:'40px'},{scale:1,opacity:1,borderRadius:'0px',ease:'power2.out',scrollTrigger:{trigger:ctp,start:'top 98%',end:'top 30%',scrub:.6}});
-
-  /* ---- Element reveals ---- */
-  gsap.utils.toArray('.big-title').forEach(t=>{gsap.to(t.querySelectorAll('.tl span'),{y:0,opacity:1,duration:1,stagger:.1,ease:'power4.out',scrollTrigger:{trigger:t,start:'top 98%',once:true}})});
-  gsap.utils.toArray('.section-tag').forEach(t=>gsap.from(t,{opacity:0,y:15,duration:.5,scrollTrigger:{trigger:t,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.section-desc').forEach(d=>gsap.from(d,{opacity:0,y:15,duration:.6,scrollTrigger:{trigger:d,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.stat-num').forEach(el=>{const target=parseInt(el.dataset.target),suffix=el.dataset.suffix||'';ScrollTrigger.create({trigger:el,start:'top 98%',once:true,onEnter:()=>{gsap.fromTo({val:0},{val:target},{duration:1.2,ease:'power2.out',onUpdate:function(){el.textContent=Math.round(this.targets()[0].val)+suffix},onComplete:function(){el.textContent=target+suffix}})}})});
-  gsap.utils.toArray('.stat-block').forEach((b,i)=>gsap.from(b,{opacity:0,y:20,duration:.5,delay:i*.03,scrollTrigger:{trigger:b,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.about-card').forEach((c,i)=>gsap.to(c,{x:0,opacity:1,duration:.5,delay:i*.04,scrollTrigger:{trigger:c,start:'top 98%',once:true}}));
-  gsap.from('.about-desc',{opacity:0,y:20,duration:.6,scrollTrigger:{trigger:'.about-desc',start:'top 98%',once:true}});
-  gsap.from('.vision-bar',{opacity:0,y:30,duration:.7,scrollTrigger:{trigger:'.vision-bar',start:'top 98%',once:true}});
-  gsap.utils.toArray('.service-card').forEach((c,i)=>gsap.to(c,{opacity:1,y:0,duration:.5,delay:i*.03,scrollTrigger:{trigger:c,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.lc-step').forEach((s,i)=>gsap.fromTo(s,{opacity:0,y:50,scale:.9},{opacity:1,y:0,scale:1,duration:.8,delay:i*.05,ease:'back.out(1.4)',scrollTrigger:{trigger:s,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.model-card').forEach((c,i)=>gsap.to(c,{opacity:1,y:0,duration:.5,delay:i*.03,scrollTrigger:{trigger:c,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.why-card').forEach((c,i)=>gsap.fromTo(c,{opacity:0,y:60,scale:.85},{opacity:1,y:0,scale:1,duration:.8,delay:i*.04,scrollTrigger:{trigger:c,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.cc').forEach((c,i)=>gsap.to(c,{opacity:1,y:0,duration:.4,delay:i*.02,scrollTrigger:{trigger:c,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.cov-card').forEach((c,i)=>gsap.to(c,{opacity:1,y:0,duration:.5,delay:i*.03,scrollTrigger:{trigger:c,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.trust-item').forEach((it,i)=>gsap.from(it,{opacity:0,y:15,duration:.4,delay:i*.03,scrollTrigger:{trigger:it,start:'top 98%',once:true}}));
-  gsap.utils.toArray('.pi-img img').forEach(img=>gsap.to(img,{yPercent:-10,ease:'none',scrollTrigger:{trigger:img.closest('.portfolio-item'),start:'top bottom',end:'bottom top',scrub:1}}));
-}
-
-/* ---- Utilities ---- */
-document.querySelectorAll('a[href^="#"]').forEach(l=>{l.addEventListener('click',e=>{const t=document.querySelector(l.getAttribute('href'));if(!t)return;e.preventDefault();if(typeof gsap!=='undefined')gsap.to(window,{scrollTo:{y:t,offsetY:80},duration:1,ease:'power3.inOut'});else t.scrollIntoView({behavior:'smooth'});document.querySelector('header ul')?.classList.remove('open')})});
-document.querySelector('.mobile-menu-btn')?.addEventListener('click',()=>document.querySelector('header ul')?.classList.toggle('open'));
-const fc=document.querySelector('.floating-cta'),stb=document.querySelector('.scroll-to-top-btn'),csc=document.getElementById('contact');
-window.addEventListener('scroll',()=>{const s=window.scrollY>600;let nc=false;if(csc){const r=csc.getBoundingClientRect();nc=r.top<window.innerHeight&&r.bottom>0}fc?.classList.toggle('visible',s&&!nc);stb?.classList.toggle('visible',s)});
-const form=document.querySelector('.contact-form');if(form)form.addEventListener('submit',async e=>{e.preventDefault();const status=form.querySelector('.form-status'),data=new FormData(form);try{const res=await fetch('/.netlify/functions/contact',{method:'POST',body:JSON.stringify(Object.fromEntries(data)),headers:{'Content-Type':'application/json'}});if(res.ok){status.textContent='✓ Sent!';status.style.color='#34d399';form.reset()}else{status.textContent='✗ Failed.';status.style.color='#ef4444'}}catch{status.textContent='✗ Error.';status.style.color='#ef4444'}});
-
-/* CHANGED: 한국어 번역 — Smart Hands 포지셔닝 반영 */
-const translations={ko:{'nav.about':'소개','nav.services':'서비스','nav.portfolio':'포트폴리오','nav.why':'강점','nav.clients':'고객사','nav.contact':'문의','hero.label':'It\'s IT Inc.','hero.line1':'대한민국의 신뢰받는','hero.line2':'데이터센터 &','hero.line3':'IT 인프라','hero.line4':'파트너','hero.subtitle':'전국 당일 현장 엔지니어링 · 한/영 이중 언어 지원 · 글로벌 기업의 현장 엔지니어링 파트너','hero.cta1':'견적 요청','hero.cta2':'서비스 보기','stats.established':'설립','stats.divisions':'사업부','stats.projects':'수행 프로젝트','stats.coverage':'전국 커버리지','stats.support':'지원 가능','about.tag':'회사 소개','about.t1':'대한민국','about.t2':'데이터센터','about.t3':'& IT 인프라 전문기업','about.desc':'부산 본사와 서울 지점을 기반으로, 전국 현장 엔지니어링 서비스를 제공합니다. 단순 작업 대행이 아닌, 현장에서 솔루션을 제공하는 엔지니어링 파트너로서 글로벌 IT 기업의 한국 인프라를 책임집니다.','about.c1.title':'ServicePure','about.c1.desc':'인프라 & 컨설팅 · SI 솔루션','about.c2.title':'SalesPure','about.c2.desc':'기술·글로벌·국내 영업','about.c3.title':'BizPure','about.c3.desc':'마케팅·기획·인사·재무','services.tag':'서비스','services.title':'핵심 서비스','services.desc':'솔루션 설계부터 설치, 운영, 라이프사이클 관리까지 엔드투엔드 인프라 서비스.','services.card1.title':'데이터센터 인프라','services.card1.desc':'랙 배치 설계 & 구축, 광/동 케이블링 경로 설계, BIOS/RAID/OS 구성, HW 수리 및 라이프사이클 관리.','services.card2.title':'스마트 핸즈 & 현장 엔지니어링','services.card2.desc':'단순 리모트 핸즈를 넘어, 현장에서 솔루션을 제공합니다. 랙 배치 설계, 케이블 경로 설계 & 자재 관리, 물리 레이어 트러블슈팅(SFP, 패치, 광 추적), 원격 엔지니어링 팀과 실시간 협업.','services.card3.title':'배포 & 물류','services.card3.desc':'수령~번인테스트~전국배송.','services.card4.title':'End-User IT & 매니지드','services.card4.desc':'PC프로비저닝, OS이미징, 상주엔지니어.','services.card5.title':'금융 트레이딩 인프라','services.card5.desc':'초저지연, 10G/25G/100G, KRX/CME/SGX.','services.badge':'전문 특화','portfolio.tag':'실적','portfolio.title':'구축, 유지보수 & 운영','lifecycle.tag':'운영 방식','lifecycle.title':'운영 프로세스','lifecycle.s1.title':'기획','lifecycle.s1.desc':'컨설팅·설계·평가','lifecycle.s2.title':'배포','lifecycle.s2.desc':'설치·구성·테스트','lifecycle.s3.title':'운영','lifecycle.s3.desc':'모니터링·유지보수·24/7','lifecycle.s4.title':'지원','lifecycle.s4.desc':'장애대응·업그레이드·리포팅','model.t1':'티켓 기반','model.d1':'건별 소규모 IT.','model.t2':'유지보수','model.d2':'정기점검 & 24x7x4.','model.t3':'IT 아웃소싱','model.d3':'전담 상주 SLA기반.','why.tag':'강점','why.title':'Why It\'s IT','why.c1.title':'엔지니어링 파트너','why.c1.desc':'단순 작업 대행이 아닌, 랙 배치 설계부터 케이블 경로 설계, 물리 레이어 트러블슈팅까지 현장에서 솔루션을 제공합니다.','why.c2.title':'네이티브 영어','why.c2.desc':'글로벌 본사와 직접 이중언어 커뮤니케이션.','why.c3.title':'전국 커버리지','why.c3.desc':'전국 당일 출동.','why.c4.title':'유연한 확장성','why.c4.desc':'티켓~풀 아웃소싱.','partners.tag':'생태계','partners.title':'지원 플랫폼','clients.tag':'신뢰','clients.title':'프로젝트 실적','clients.desc':'글로벌 기업이 신뢰.','clients.cat1':'캐피탈 마켓 / 금융','clients.cat2':'미디어 & 디지털','clients.cat3':'엔터프라이즈','clients.note':'* 비밀유지 계약.','coverage.tag':'커버리지','coverage.title':'전국 & 글로벌','coverage.desc':'전역 IT + 국제 파트너.','coverage.direct':'직접 커버리지','coverage.partner':'파트너 네트워크','contact.tag':'연락처','contact.title':'문의하기','contact.subtitle':'프로젝트~파트너십, 한 통화로.','contact.trust1':'24시간 이내','contact.trust2':'한/영 이중언어','contact.trust3':'단건 또는 SLA','contact.form.name':'이름','contact.form.service':'서비스 선택','contact.form.message':'메시지','contact.form.button':'보내기','contact.form.opt0':'서비스 선택','contact.form.opt1':'데이터센터 인프라','contact.form.opt2':'스마트 핸즈 & 현장 엔지니어링','contact.form.opt3':'배포 & 물류','contact.form.opt4':'End-User IT','contact.form.opt5':'금융 트레이딩','contact.form.opt6':'기타','footer.about':'소개','footer.services':'서비스','footer.why':'강점','footer.clients':'고객사','footer.contact':'문의','floating.cta':'문의하기'}};
-let currentLang='en';
-document.querySelectorAll('.lang-btn').forEach(btn=>{btn.addEventListener('click',e=>{e.preventDefault();const lang=btn.dataset.lang;if(lang===currentLang)return;currentLang=lang;document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.documentElement.lang=lang==='ko'?'ko':'en';applyTranslations(lang)})});
-function applyTranslations(lang){document.querySelectorAll('[data-translate-key]').forEach(el=>{const key=el.dataset.translateKey;if(lang==='ko'&&translations.ko[key]){if(el.hasAttribute('data-is-placeholder'))el.placeholder=translations.ko[key];else if(el.tagName==='OPTION')el.textContent=translations.ko[key];else el.innerHTML=translations.ko[key]}else if(lang==='en'&&el.dataset.originalText){if(el.hasAttribute('data-is-placeholder'))el.placeholder=el.dataset.originalText;else if(el.tagName==='OPTION')el.textContent=el.dataset.originalText;else el.innerHTML=el.dataset.originalText}})}
-document.querySelectorAll('[data-translate-key]').forEach(el=>{if(el.hasAttribute('data-is-placeholder'))el.dataset.originalText=el.placeholder;else if(el.tagName==='OPTION')el.dataset.originalText=el.textContent;else el.dataset.originalText=el.innerHTML});
-
+/* ---- contact form ---- */
+var MSG = {
+  en: { sending: 'Sending…', ok: 'Thank you. We will reply within one business day.', missing: 'Please fill in your name, email and message.', fail: 'Sorry, that did not send. Please email salespure@itisitinc.com.' },
+  ko: { sending: '보내는 중…', ok: '감사합니다. 영업일 기준 하루 안에 답변드리겠습니다.', missing: '이름, 이메일, 내용을 입력해 주세요.', fail: '전송에 실패했습니다. salespure@itisitinc.com 으로 메일 부탁드립니다.' }
+};
+document.addEventListener('submit', function (e) {
+  var form = e.target;
+  if (!form || form.id !== 'contact-form') return;
+  e.preventDefault();
+  var t = MSG[document.documentElement.lang === 'ko' ? 'ko' : 'en'], status = document.getElementById('form-status');
+  var data = Object.fromEntries(new FormData(form));
+  if (!data.name || !data.email || !data.message || !form.checkValidity()) { status.textContent = t.missing; return; }
+  var btn = form.querySelector('button[type=submit]');
+  btn.disabled = true; status.textContent = t.sending;
+  fetch('/.netlify/functions/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+    .then(function (r) { if (!r.ok) throw new Error(String(r.status)); status.textContent = t.ok; form.reset(); })
+    .catch(function () { status.textContent = t.fail; })
+    .then(function () { btn.disabled = false; });
+});
 })();
