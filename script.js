@@ -29,7 +29,7 @@ return;
 this.run(el);
 }
 run(el) {
-var small = window.innerWidth < 760, cv = el.cv, ctx = cv.getContext('2d'), N = small ? 5000 : 10000, LAT = small ? 17 : 21, HALF = (LAT - 1) / 2, ROWS = N / 125 - 1, dots = [], i, PI = Math.PI;
+var small = window.innerWidth < 760, cv = el.cv, ctx = cv.getContext('2d'), N = small ? 7000 : 10000, LAT = small ? 17 : 21, HALF = (LAT - 1) / 2, ROWS = N / 125 - 1, dots = [], i, PI = Math.PI;
 var clamp = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 for (i = 0; i < N; i++) {
 var ph = (Math.random() - 0.5) * PI * 0.9, th = Math.random() * PI * 2;
@@ -90,12 +90,12 @@ else { var fd = Math.max(0, 1 - ez * 2.5); q.a *= fd; q.s *= fd; }
 }
 q.a *= 1 - hs;
 } else if (f === 1) {
-var gx = ((idx % 125) / 124 - 0.5) * (small ? 1700 : 2600) * k, gz = ((idx / 125) | 0) / ROWS * (small ? 1150 : 1700) + 80;
-if (small) y = (600 + Math.sin(gx * 0.02 + T * 1.0) * 84 + Math.cos(gz * 0.015 + T * 0.8) * 84) * k;
-else y = (250 + Math.sin(gx * 0.0055 + T * 0.9) * 46 + Math.cos(gz * 0.007 + T * 0.7) * 46) * k;
+var gx, gz;
+if (small) { gx = ((idx % 70) / 69 - 0.5) * 1700 * k; gz = ((idx / 70) | 0) / 99 * 1150 + 80; y = (580 + Math.sin(gx * 0.016 + T * 0.9) * 54 + Math.cos(gz * 0.012 + T * 0.7) * 54) * k; }
+else { gx = ((idx % 125) / 124 - 0.5) * 2600 * k; gz = ((idx / 125) | 0) / ROWS * 1700 + 80; y = (250 + Math.sin(gx * 0.0055 + T * 0.9) * 46 + Math.cos(gz * 0.007 + T * 0.7) * 46) * k; }
 sc = 640 / (640 + gz);
 q.x = W * 0.5 + gx * sc + sx * 70 * sc; q.y = vh * 0.5 + y * sc + sy * 24;
-q.a = o.a * 0.95 * Math.min(1, sc * 1.6) * gain * (small ? 1.35 : 1); q.s = (0.6 + sc * 1.7) * (small ? 1.25 : 1);
+q.a = o.a * 0.95 * Math.min(1, sc * 1.6) * gain * (small ? 1.25 : 1); q.s = 0.6 + sc * 1.7;
 } else if (f === 2) {
 if (idx >= LAT * LAT * LAT) { q.a = 0; q.x = W * 0.8; q.y = vh * 0.5; q.s = 1; return; }
 var ck = (small ? 38 : 29) * k; x = (idx % LAT - HALF) * ck; y = (((idx / LAT) | 0) % LAT - HALF) * ck; z = (((idx / (LAT * LAT)) | 0) - HALF) * ck;
