@@ -166,7 +166,7 @@ var fe = forms[j].el, ft = fe.getBoundingClientRect().top;
 if (forms[j].f === 6 ? (vh - ft) > Math.min(vh, fe.offsetHeight) * 0.3 : ft < vh * (forms[j].f === 3 ? 0.42 : 0.8)) { tf = forms[j].f; hdEl = forms[j].hd; }
 }
 var gT = 1;
-if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = (0.42 + 0.58 * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
+if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = (0.26 + 0.74 * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
 if (!hdEl && tf === 2) gT = 0.5;
 gain += (gT - gain) * (1 - Math.pow(0.94, dt));
 if (tf !== cur) {
