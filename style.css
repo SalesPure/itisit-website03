@@ -51,7 +51,7 @@ label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em
 html{scroll-behavior:smooth;scroll-padding-top:80px}
 html[lang=ko] body{font-family:'Inter Tight','Noto Sans KR',system-ui,sans-serif;word-break:keep-all}
 html[lang=ko] h1,html[lang=ko] h2,html[lang=ko] h3{font-family:'Inter Tight','Noto Sans KR',system-ui,sans-serif;letter-spacing:-0.045em}
-html[lang=ko] .it{font-family:'Noto Serif KR',serif;font-style:normal;font-weight:500;font-size:1em;letter-spacing:-0.03em}
+html[lang=ko] .it{font-family:inherit;font-style:normal;font-size:1em;letter-spacing:inherit}
 html[lang=ko] .m .hd.in h2,html[lang=ko] .hd.in h2{letter-spacing:-0.045em}
 .lang a{font:inherit;letter-spacing:inherit;color:#878D97;text-decoration:none;padding:8px 4px;cursor:pointer}
 .lang a[aria-current=true]{color:#F1F3F6}
