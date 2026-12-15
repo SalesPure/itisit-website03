@@ -29,7 +29,7 @@ return;
 this.run(el);
 }
 run(el) {
-var small = window.innerWidth < 760, cv = el.cv, ctx = cv.getContext('2d'), N = small ? 5000 : 10000, LAT = small ? 17 : 21, HALF = (LAT - 1) / 2, ROWS = N / 125 - 1, dots = [], i, PI = Math.PI;
+var small = window.innerWidth < 760, cv = el.cv, ctx = cv.getContext('2d'), N = small ? 7000 : 10000, LAT = small ? 17 : 21, HALF = (LAT - 1) / 2, ROWS = N / 125 - 1, dots = [], i, PI = Math.PI;
 var clamp = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 for (i = 0; i < N; i++) {
 var ph = (Math.random() - 0.5) * PI * 0.9, th = Math.random() * PI * 2;
@@ -90,19 +90,20 @@ else { var fd = Math.max(0, 1 - ez * 2.5); q.a *= fd; q.s *= fd; }
 }
 q.a *= 1 - hs;
 } else if (f === 1) {
-var gx = ((idx % 125) / 124 - 0.5) * 2600 * k, gz = ((idx / 125) | 0) / ROWS * 1700 + 80;
-y = (250 + Math.sin(gx * 0.0055 + T * 0.9) * 46 + Math.cos(gz * 0.007 + T * 0.7) * 46) * k;
+var gx, gz;
+if (small) { gx = ((idx % 70) / 69 - 0.5) * 1700 * k; gz = ((idx / 70) | 0) / 99 * 1150 + 80; y = (580 + Math.sin(gx * 0.016 + T * 0.9) * 54 + Math.cos(gz * 0.012 + T * 0.7) * 54) * k; }
+else { gx = ((idx % 125) / 124 - 0.5) * 2600 * k; gz = ((idx / 125) | 0) / ROWS * 1700 + 80; y = (250 + Math.sin(gx * 0.0055 + T * 0.9) * 46 + Math.cos(gz * 0.007 + T * 0.7) * 46) * k; }
 sc = 640 / (640 + gz);
 q.x = W * 0.5 + gx * sc + sx * 70 * sc; q.y = vh * 0.5 + y * sc + sy * 24;
-q.a = o.a * 0.95 * Math.min(1, sc * 1.6) * gain; q.s = 0.6 + sc * 1.7;
+q.a = o.a * 0.95 * Math.min(1, sc * 1.6) * gain * (small ? 1.25 : 1); q.s = 0.6 + sc * 1.7;
 } else if (f === 2) {
 if (idx >= LAT * LAT * LAT) { q.a = 0; q.x = W * 0.8; q.y = vh * 0.5; q.s = 1; return; }
-x = (idx % LAT - HALF) * 29 * k; y = (((idx / LAT) | 0) % LAT - HALF) * 29 * k; z = (((idx / (LAT * LAT)) | 0) - HALF) * 29 * k;
+var ck = (small ? 38 : 29) * k; x = (idx % LAT - HALF) * ck; y = (((idx / LAT) | 0) % LAT - HALF) * ck; z = (((idx / (LAT * LAT)) | 0) - HALF) * ck;
 ang = T * 0.22 + sx * 1.1; var c1 = Math.cos(ang), s1 = Math.sin(ang), ax2 = 0.5 + sy * 0.7, c2 = Math.cos(ax2), s2 = Math.sin(ax2);
 x1 = x * c1 + z * s1; z1 = -x * s1 + z * c1; y1 = y * c2 - z1 * s2; z2 = y * s2 + z1 * c2;
 sc = 1100 / (1100 + z2);
-q.x = W * 0.76 + x1 * sc; q.y = vh * 0.5 + y1 * sc;
-q.a = o.a * 1.15 * Math.min(sc, 1.4) * (0.55 + 0.45 * Math.sin(x * 0.02 + T * 2)) * gain; q.s = 1.7 * sc;
+q.x = W * (small ? 0.5 : 0.76) + x1 * sc; q.y = vh * 0.5 + y1 * sc;
+q.a = o.a * 1.15 * Math.min(sc, 1.4) * (0.55 + 0.45 * Math.sin(x * 0.02 + T * 2)) * gain * (small ? 1.5 : 1); q.s = 1.7 * sc * (small ? 1.5 : 1);
 } else if (f === 3) {
 var rr = (200 + o.u * 560) * k; z = (((o.zz - T * 240) % 1600) + 1600) % 1600; sc = 420 / (z + 70);
 q.x = W * 0.5 + Math.cos(o.th0) * rr * sc + sx * 60; q.y = vh * 0.5 + Math.sin(o.th0) * rr * sc + sy * 60;
@@ -166,8 +167,8 @@ var fe = forms[j].el, ft = fe.getBoundingClientRect().top;
 if (forms[j].f === 6 ? (vh - ft) > Math.min(vh, fe.offsetHeight) * 0.3 : ft < vh * (forms[j].f === 3 ? 0.42 : 0.8)) { tf = forms[j].f; hdEl = forms[j].hd; }
 }
 var gT = 1;
-if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = (0.42 + 0.58 * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
-if (!hdEl && tf === 2) gT = 0.5;
+if (hdEl && tf > 0 && tf < 5) { var hr = hdEl.getBoundingClientRect(); gT = ((small ? 0.16 : 0.26) + (small ? 0.84 : 0.74) * clamp(hr.bottom / (vh * 0.5))) * (0.45 + 0.55 * clamp((vh * 0.9 - hr.top) / (vh * 0.3))); }
+if (!hdEl && tf === 2) gT = small ? 0.66 : 0.5;
 gain += (gT - gain) * (1 - Math.pow(0.94, dt));
 if (tf !== cur) {
 for (j = 0; j < N; j++) { var d0 = dots[j]; d0.ox = d0.lx; d0.oy = d0.ly; d0.oa = d0.la; d0.os = d0.ls; }
@@ -184,7 +185,7 @@ var ay = sx * 1.1, ax = sy * 0.7; cay = Math.cos(ay); say = Math.sin(ay); cax = 
 k = Math.max(0.5, Math.min(1.2, W / 1400));
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, W, H);
-ctx.fillStyle = '#EFEDE8';
+ctx.fillStyle = '#E6EAF0';
 var moving = tr < 1;
 for (j = 0; j < N; j++) {
 var o = dots[j];
@@ -202,6 +203,7 @@ al = (o.oa + (al - o.oa) * e) * (1 - 0.4 * arc); sz = o.os + (sz - o.os) * e;
 }
 o.lx = x; o.ly = y; o.la = al; o.ls = sz;
 if (al < 0.012 || y < -4 || y > H + 4) continue;
+if (small) { sz = Math.max(0.7, sz * 0.6); al *= 0.8; }
 ctx.globalAlpha = al > 1 ? 1 : al;
 ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
 }
