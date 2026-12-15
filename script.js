@@ -218,24 +218,13 @@ var page = new Component();
 function start() { page.componentDidMount(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-/* ---- language switch ---- */
-function setLang(lang) {
-  document.documentElement.lang = lang;
-  document.querySelectorAll('[data-ko]').forEach(function (el) {
-    if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
-    el.innerHTML = lang === 'ko' ? el.dataset.ko : el.dataset.en;
-  });
-  document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
-  try { localStorage.setItem('itisit-lang', lang); } catch (e) {}
-  var again = function () { if (window.__itisitRebuild) window.__itisitRebuild(); };
-  again(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(again); setTimeout(again, 600);
-}
+/* ---- language: one address per language ("/" English, "/ko/" Korean; ko/index.html is built by tools/build_ko.py) ---- */
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('[data-lang]');
-  if (b) setLang(b.dataset.lang);
+  var b = e.target.closest && e.target.closest('a[data-lang]');
+  if (!b || !location.hash) return;
+  e.preventDefault();
+  location.href = b.getAttribute('href') + location.hash;
 });
-function initLang() { var saved = null; try { saved = localStorage.getItem('itisit-lang'); } catch (e) {} if (saved === 'ko') setLang('ko'); }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLang); else initLang();
 
 /* ---- contact form ---- */
 var MSG = {
