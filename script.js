@@ -251,7 +251,7 @@ document.addEventListener('submit', function (e) {
   if (!data.name || !data.email || !data.message || !form.checkValidity()) { status.textContent = t.missing; return; }
   var btn = form.querySelector('button[type=submit]');
   btn.disabled = true; status.textContent = t.sending;
-  fetch('/.netlify/functions/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+  fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(form)).toString() })
     .then(function (r) { if (!r.ok) throw new Error(String(r.status)); status.textContent = t.ok; form.reset(); })
     .catch(function () { status.textContent = t.fail; })
     .then(function () { btn.disabled = false; });

@@ -283,7 +283,9 @@
 <div class="row" style="gap: 4px 24px; padding: 16px 0; border-top: 1px solid #222120; border-bottom: 1px solid #222120"><dt class="tag" style="flex: 0 0 130px; color: #7A7772; padding-top: 5px" data-ko='전화'>Phone</dt><dd style="margin: 0; flex: 1 1 240px"><a href="tel:+821050309335">+82 10-5030-9335</a></dd></div>
 </dl>
 </div>
-<form class="rv" id="contact-form" novalidate style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 30px; padding-top: 8px">
+<form class="rv" id="contact-form" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 30px; padding-top: 8px">
+<input type="hidden" name="form-name" value="contact">
+<p hidden><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 <div class="row" style="gap: 30px 28px"><div style="flex: 1 1 200px"><label for="name" data-ko='이름'>Name</label><input id="name" type="text" name="name" required autocomplete="name"></div><div style="flex: 1 1 200px"><label for="company" data-ko='회사'>Company</label><input id="company" type="text" name="company" autocomplete="organization"></div></div>
 <div><label for="email" data-ko='업무용 이메일'>Work email</label><input id="email" type="email" name="email" required autocomplete="email"></div>
 <div><label for="service" data-ko='서비스'>Service</label><select id="service" name="service"><option data-ko='스마트 핸즈 &amp; 현장 엔지니어링'>Smart Hands &amp; Field Engineering</option><option data-ko='데이터센터 인프라'>Data Center Infrastructure</option><option data-ko='금융 트레이딩 인프라'>Financial Trading Infrastructure</option><option data-ko='배포 &amp; 공급'>Deployment &amp; Supply</option><option data-ko='오피스 IT 지원'>Office IT Support</option><option data-ko='리테일 &amp; 다지점 IT'>Retail &amp; Multi-Site IT</option><option data-ko='기타'>Other</option></select></div>
