@@ -184,7 +184,7 @@ var ay = sx * 1.1, ax = sy * 0.7; cay = Math.cos(ay); say = Math.sin(ay); cax = 
 k = Math.max(0.5, Math.min(1.2, W / 1400));
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, W, H);
-ctx.fillStyle = '#EFEDE8';
+ctx.fillStyle = window.__dot || '#EFEDE8';
 var moving = tr < 1;
 for (j = 0; j < N; j++) {
 var o = dots[j];
