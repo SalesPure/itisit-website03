@@ -16,13 +16,13 @@ label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em
 .cur{animation:cur 1.1s steps(1) infinite}@keyframes cur{50%{opacity:0}}
 .intro{display:none}
 @media (prefers-reduced-motion:no-preference){
-.intro{display:block;position:absolute;inset:0;z-index:50;background:#070707;animation:introOut .8s 2.4s both}
-.intro-mark{opacity:0;transform:scale(.5);animation:introIn .8s .2s cubic-bezier(.16,1,.3,1) forwards}
-.intro-name{opacity:0;transform:translateY(30px);animation:introIn .7s .6s cubic-bezier(.16,1,.3,1) forwards}
-.intro-line{opacity:0;animation:introIn .6s 1s forwards}
-.rise{animation:rise 1s 2.6s cubic-bezier(.16,1,.3,1) both}
-.rise2{animation:rise 1s 2.8s cubic-bezier(.16,1,.3,1) both}
-.rise3{animation:rise 1s 3s cubic-bezier(.16,1,.3,1) both}
+.intro{display:block;position:absolute;inset:0;z-index:50;background:#070707;animation:introOut 1.2s 3.1s cubic-bezier(.4,0,.2,1) both}
+.intro-mark{opacity:0;transform:scale(.5);animation:introIn 1.2s .25s cubic-bezier(.16,1,.3,1) forwards}
+.intro-name{opacity:0;transform:translateY(30px);animation:introIn 1.1s .8s cubic-bezier(.16,1,.3,1) forwards}
+.intro-line{opacity:0;animation:introIn 1s 1.45s ease-out forwards}
+.rise{animation:rise 1.3s 3.4s cubic-bezier(.16,1,.3,1) both}
+.rise2{animation:rise 1.3s 3.65s cubic-bezier(.16,1,.3,1) both}
+.rise3{animation:rise 1.3s 3.9s cubic-bezier(.16,1,.3,1) both}
 }
 @keyframes introIn{to{opacity:1;transform:none}}
 @keyframes introOut{to{opacity:0;visibility:hidden}}
