@@ -33,7 +33,7 @@ var small = window.innerWidth < 760, cv = el.cv, ctx = cv.getContext('2d'), N = 
 var clamp = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 for (i = 0; i < N; i++) {
 var ph = (Math.random() - 0.5) * PI * 0.9, th = Math.random() * PI * 2;
-dots.push({ R: 150 + Math.random() * 700, th: th, th0: th, cp: Math.cos(ph), sp: Math.sin(ph), v: 0.0001 + Math.random() * 0.0004, a: 0.16 + Math.random() * 0.5, z0: 0.5 + Math.random() * 0.5, dl: Math.random() * 0.25, u: Math.random(), zz: Math.random() * 1600, tx: 0, ty: 0, has: false, wx: 0, wy: 0, whas: false, lx: 0, ly: 0, la: 0, ls: 1, ox: 0, oy: 0, oa: 0, os: 1 });
+dots.push({ b: Math.random() < 0.05, R: 150 + Math.random() * 700, th: th, th0: th, cp: Math.cos(ph), sp: Math.sin(ph), v: 0.0001 + Math.random() * 0.0004, a: 0.16 + Math.random() * 0.5, z0: 0.5 + Math.random() * 0.5, dl: Math.random() * 0.25, u: Math.random(), zz: Math.random() * 1600, tx: 0, ty: 0, has: false, wx: 0, wy: 0, whas: false, lx: 0, ly: 0, la: 0, ls: 1, ox: 0, oy: 0, oa: 0, os: 1 });
 }
 var forms = [];
 for (i = 0; i < el.secs.length; i++) forms.push({ el: el.secs[i], f: +el.secs[i].getAttribute('data-form'), hd: el.secs[i].querySelector('.hd') });
@@ -186,7 +186,7 @@ k = Math.max(0.5, Math.min(1.2, W / 1400));
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, W, H);
 ctx.fillStyle = '#E6EAF0';
-var moving = tr < 1;
+var moving = tr < 1, wasB = false;
 for (j = 0; j < N; j++) {
 var o = dots[j];
 o.th += o.v * dt;
@@ -204,6 +204,8 @@ al = (o.oa + (al - o.oa) * e) * (1 - 0.4 * arc); sz = o.os + (sz - o.os) * e;
 o.lx = x; o.ly = y; o.la = al; o.ls = sz;
 if (al < 0.012 || y < -4 || y > H + 4) continue;
 if (small) { sz = Math.max(0.7, sz * 0.6); al *= 0.8; }
+if (o.b !== wasB) { wasB = o.b; ctx.fillStyle = wasB ? '#5B7BFF' : '#E6EAF0'; }
+if (o.b) { al *= 1.6; sz *= 1.35; }
 ctx.globalAlpha = al > 1 ? 1 : al;
 ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
 }
@@ -227,6 +229,30 @@ document.addEventListener('click', function (e) {
   e.preventDefault();
   location.href = b.getAttribute('href') + location.hash;
 });
+
+/* ---- count-up for plain-text numbers (not the dot-formed hero numbers) ---- */
+(function () {
+  var els = document.querySelectorAll('[data-count]');
+  if (!els.length || !('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      var el = en.target; io.unobserve(el);
+      var m = /^(\d+)(.*)$/.exec(el.textContent.trim()); if (!m) return;
+      var to = +m[1], suf = m[2], dur = to > 50 ? 1500 : 900, t0 = 0;
+      el.textContent = '0' + suf;
+      setTimeout(function () {
+        requestAnimationFrame(function step(ts) {
+          if (!t0) t0 = ts;
+          var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+          el.textContent = Math.round(to * e) + suf;
+          if (p < 1) requestAnimationFrame(step);
+        });
+      }, 350);
+    });
+  }, { threshold: 0.6 });
+  els.forEach(function (el) { io.observe(el); });
+})();
 
 /* ---- contact form ---- */
 var MSG = {
